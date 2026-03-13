@@ -1,0 +1,32 @@
+import csv
+import os
+from typing import Any, Dict, Iterable
+
+
+def _fields_to_text(fields: Dict[str, Any]) -> str:
+    parts = []
+    for key in sorted(fields.keys()):
+        parts.append(f"{key}={fields[key]}")
+    return "; ".join(parts)
+
+
+def export_items_csv(
+    items: Iterable[Dict[str, Any]], output_path: str
+) -> None:
+    os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
+    columns = [
+        "item_id",
+        "content_type",
+        "title",
+        "url",
+        "number",
+        "state",
+        "fields",
+    ]
+    with open(output_path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=columns)
+        writer.writeheader()
+        for item in items:
+            row = dict(item)
+            row["fields"] = _fields_to_text(item.get("fields", {}))
+            writer.writerow(row)

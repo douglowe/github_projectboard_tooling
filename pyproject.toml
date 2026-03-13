@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "github-project-boards"
+version = "0.1.0"
+description = "Gather data from GitHub Project boards via API"
+requires-python = ">=3.10"
+dependencies = [
+  "python-dotenv>=1.0.1",
+]
+
+[project.scripts]
+gh-project-collect = "github_project_boards.main:main"
