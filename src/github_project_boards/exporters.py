@@ -40,7 +40,11 @@ def export_sub_issues_csv(
     os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
     columns = [
         "depth",
+        "parent_owner",
+        "parent_repo",
         "parent_number",
+        "owner",
+        "repo",
         "number",
         "title",
         "url",

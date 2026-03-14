@@ -53,6 +53,37 @@ Environment variables:
 
 - `ISSUE_TYPE`: Default value for `--issue-type`.
 
+## Sub-Issues CLI
+
+The project also includes a recursive sub-issue collector:
+
+```bash
+gh-sub-issues --owner YOUR_OWNER --repo YOUR_REPO --issue 324 --output ./data/sub_issues.csv
+```
+
+It fetches all sub-issues recursively, including sub-issues that live in different repositories or organizations.
+
+Common options:
+
+- `--owner`: Owner of the root issue repository.
+- `--repo`: Repository name of the root issue.
+- `--issue`: Root issue number to traverse from.
+- `--output`: CSV output path (default `./data/sub_issues.csv`).
+
+Sub-issues CSV columns:
+
+- `depth`: Nesting level from the root issue (1 = direct child).
+- `parent_owner`: Owner of the parent issue repository.
+- `parent_repo`: Repository of the parent issue.
+- `parent_number`: Parent issue number.
+- `owner`: Owner of the sub-issue repository.
+- `repo`: Repository of the sub-issue.
+- `number`: Sub-issue number.
+- `title`: Sub-issue title.
+- `url`: Sub-issue URL.
+- `state`: Sub-issue state.
+- `issue_type`: GitHub Issue Type name (for example Epic, Bug, Task).
+
 ## Notes
 
 - The script uses `repositoryOwner(login: ...)`, so the same owner argument works for user and organization projects.

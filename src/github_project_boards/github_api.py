@@ -101,11 +101,16 @@ query SubIssues(
       subIssues(first: 100, after: $after) {
         pageInfo { hasNextPage endCursor }
         nodes {
+          id
           title
           url
           number
           state
           issueType { name }
+          repository {
+            name
+            owner { login }
+          }
         }
       }
     }
@@ -286,21 +291,24 @@ def fetch_sub_issues(
 ) -> List[Dict[str, Any]]:
     """BFS-fetch all sub-issues recursively for a given issue."""
     results: List[Dict[str, Any]] = []
-    visited: set = set()
-    # Queue entries: (parent_number, child_depth)
-    queue: List[tuple] = [(issue_number, 1)]
+    visited: set[tuple[str, str, int]] = set()
+    # Queue entries: (owner, repo, issue_number, child_depth)
+    queue: List[tuple[str, str, int, int]] = [
+        (owner, repo, issue_number, 1)
+    ]
 
     while queue:
-        parent_number, depth = queue.pop(0)
-        if parent_number in visited:
+        parent_owner, parent_repo, parent_number, depth = queue.pop(0)
+        parent_key = (parent_owner, parent_repo, parent_number)
+        if parent_key in visited:
             continue
-        visited.add(parent_number)
+        visited.add(parent_key)
 
         after: Optional[str] = None
         while True:
             variables: Dict[str, Any] = {
-                "owner": owner,
-                "repo": repo,
+                "owner": parent_owner,
+                "repo": parent_repo,
                 "number": parent_number,
                 "after": after,
             }
@@ -327,19 +335,41 @@ def fetch_sub_issues(
 
             for node in nodes:
                 child_number = node.get("number")
-                results.append({
-                    "depth": depth,
-                    "parent_number": parent_number,
-                    "number": child_number,
-                    "title": node.get("title", ""),
-                    "url": node.get("url", ""),
-                    "state": node.get("state", ""),
-                    "issue_type": (
-                        (node.get("issueType") or {}).get("name") or ""
-                    ),
-                })
-                if child_number and child_number not in visited:
-                    queue.append((child_number, depth + 1))
+                child_repo_data = node.get("repository") or {}
+                child_owner = (
+                    (child_repo_data.get("owner") or {}).get("login")
+                    or ""
+                )
+                child_repo = child_repo_data.get("name") or ""
+
+                results.append(
+                    {
+                        "depth": depth,
+                        "parent_owner": parent_owner,
+                        "parent_repo": parent_repo,
+                        "parent_number": parent_number,
+                        "owner": child_owner,
+                        "repo": child_repo,
+                        "number": child_number,
+                        "title": node.get("title", ""),
+                        "url": node.get("url", ""),
+                        "state": node.get("state", ""),
+                        "issue_type": (
+                            (node.get("issueType") or {}).get("name")
+                            or ""
+                        ),
+                    }
+                )
+                if (
+                    isinstance(child_number, int)
+                    and child_owner
+                    and child_repo
+                    and (child_owner, child_repo, child_number)
+                    not in visited
+                ):
+                    queue.append(
+                        (child_owner, child_repo, child_number, depth + 1)
+                    )
 
             if not page_info.get("hasNextPage"):
                 break
