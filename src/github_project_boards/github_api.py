@@ -18,6 +18,7 @@ query ProjectItems($owner: String!, $number: Int!, $after: String) {
           pageInfo { hasNextPage endCursor }
           nodes {
             id
+            type
             fieldValues(first: 20) {
               nodes {
                 ... on ProjectV2ItemFieldTextValue {
@@ -40,7 +41,7 @@ query ProjectItems($owner: String!, $number: Int!, $after: String) {
             }
             content {
               __typename
-              ... on Issue { title url number state }
+              ... on Issue { title url number state issueType { name } }
               ... on PullRequest { title url number state }
               ... on DraftIssue { title }
             }
@@ -55,6 +56,7 @@ query ProjectItems($owner: String!, $number: Int!, $after: String) {
           pageInfo { hasNextPage endCursor }
           nodes {
             id
+            type
             fieldValues(first: 20) {
               nodes {
                 ... on ProjectV2ItemFieldTextValue {
@@ -77,11 +79,33 @@ query ProjectItems($owner: String!, $number: Int!, $after: String) {
             }
             content {
               __typename
-              ... on Issue { title url number state }
+              ... on Issue { title url number state issueType { name } }
               ... on PullRequest { title url number state }
               ... on DraftIssue { title }
             }
           }
+        }
+      }
+    }
+  }
+}
+"""
+
+
+SUB_ISSUES_QUERY = """
+query SubIssues(
+  $owner: String!, $repo: String!, $number: Int!, $after: String
+) {
+  repository(owner: $owner, name: $repo) {
+    issue(number: $number) {
+      subIssues(first: 100, after: $after) {
+        pageInfo { hasNextPage endCursor }
+        nodes {
+          title
+          url
+          number
+          state
+          issueType { name }
         }
       }
     }
@@ -171,11 +195,38 @@ def _extract_project(payload: Dict[str, Any], owner: str) -> Dict[str, Any]:
     return project
 
 
+def _matches_issue_type(item: Dict[str, Any], issue_type: str) -> bool:
+    wanted = issue_type.strip().casefold()
+    if not wanted:
+        return True
+
+    content_type = str(item.get("content_type", "")).strip().casefold()
+    if content_type == wanted:
+        return True
+
+    issue_type = str(item.get("issue_type", "")).strip().casefold()
+    if issue_type == wanted:
+        return True
+
+    fields = item.get("fields") or {}
+    if not isinstance(fields, dict):
+        return False
+
+    for key, value in fields.items():
+        key_norm = str(key).strip().casefold()
+        if key_norm in {"type", "issue type"}:
+            if str(value).strip().casefold() == wanted:
+                return True
+
+    return False
+
+
 def fetch_project_items(
     token: str,
     owner: str,
     project_number: int,
     max_items: int = 500,
+    issue_type: str = "",
 ) -> List[Dict[str, Any]]:
     if not owner:
         raise ValueError("Missing owner. Set GITHUB_OWNER or pass --owner.")
@@ -201,22 +252,97 @@ def fetch_project_items(
         for node in node_items:
             content = node.get("content") or {}
             field_nodes = ((node.get("fieldValues") or {}).get("nodes") or [])
-            items.append(
-                {
-                    "item_id": node.get("id", ""),
-                    "content_type": content.get("__typename", ""),
-                    "title": content.get("title", ""),
-                    "url": content.get("url", ""),
-                    "number": content.get("number", ""),
-                    "state": content.get("state", ""),
-                    "fields": _flatten_fields(field_nodes),
-                }
-            )
-            if len(items) >= max_items:
-                break
+            item = {
+                "item_id": node.get("id", ""),
+                "type": node.get("type", ""),
+                "issue_type": (
+                    (content.get("issueType") or {}).get("name") or ""
+                ),
+                "content_type": content.get("__typename", ""),
+                "title": content.get("title", ""),
+                "url": content.get("url", ""),
+                "number": content.get("number", ""),
+                "state": content.get("state", ""),
+                "fields": _flatten_fields(field_nodes),
+            }
+
+            if _matches_issue_type(item, issue_type):
+                items.append(item)
+                if len(items) >= max_items:
+                    break
 
         if not page_info.get("hasNextPage"):
             break
         after = page_info.get("endCursor")
 
     return items
+
+
+def fetch_sub_issues(
+    token: str,
+    owner: str,
+    repo: str,
+    issue_number: int,
+) -> List[Dict[str, Any]]:
+    """BFS-fetch all sub-issues recursively for a given issue."""
+    results: List[Dict[str, Any]] = []
+    visited: set = set()
+    # Queue entries: (parent_number, child_depth)
+    queue: List[tuple] = [(issue_number, 1)]
+
+    while queue:
+        parent_number, depth = queue.pop(0)
+        if parent_number in visited:
+            continue
+        visited.add(parent_number)
+
+        after: Optional[str] = None
+        while True:
+            variables: Dict[str, Any] = {
+                "owner": owner,
+                "repo": repo,
+                "number": parent_number,
+                "after": after,
+            }
+            payload = _run_graphql_query(
+                SUB_ISSUES_QUERY, variables, token
+            )
+
+            if payload.get("errors"):
+                raise RuntimeError(
+                    "GitHub API error fetching sub-issues. "
+                    f"Details: {payload['errors']}"
+                )
+
+            repo_data = (
+                (payload.get("data") or {}).get("repository") or {}
+            )
+            issue = repo_data.get("issue")
+            if not issue:
+                break
+
+            sub_data = issue.get("subIssues") or {}
+            nodes = sub_data.get("nodes") or []
+            page_info = sub_data.get("pageInfo") or {}
+
+            for node in nodes:
+                child_number = node.get("number")
+                results.append({
+                    "depth": depth,
+                    "parent_number": parent_number,
+                    "number": child_number,
+                    "title": node.get("title", ""),
+                    "url": node.get("url", ""),
+                    "state": node.get("state", ""),
+                    "issue_type": (
+                        (node.get("issueType") or {}).get("name") or ""
+                    ),
+                })
+                if child_number and child_number not in visited:
+                    queue.append((child_number, depth + 1))
+
+            if not page_info.get("hasNextPage"):
+                break
+            after = page_info.get("endCursor")
+
+    return results

@@ -16,6 +16,8 @@ def export_items_csv(
     os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
     columns = [
         "item_id",
+        "type",
+        "issue_type",
         "content_type",
         "title",
         "url",
@@ -30,3 +32,23 @@ def export_items_csv(
             row = dict(item)
             row["fields"] = _fields_to_text(item.get("fields", {}))
             writer.writerow(row)
+
+
+def export_sub_issues_csv(
+    items: Iterable[Dict[str, Any]], output_path: str
+) -> None:
+    os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
+    columns = [
+        "depth",
+        "parent_number",
+        "number",
+        "title",
+        "url",
+        "state",
+        "issue_type",
+    ]
+    with open(output_path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=columns)
+        writer.writeheader()
+        for item in items:
+            writer.writerow(item)

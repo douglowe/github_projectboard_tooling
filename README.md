@@ -47,6 +47,11 @@ Common options:
 - `--project-number`: ProjectV2 number.
 - `--output`: CSV output path.
 - `--max-items`: Max number of items to retrieve.
+- `--issue-type`: Filter by type (case-insensitive). Matches item content type (`Issue`, `PullRequest`, `DraftIssue`) or project fields named `Type`/`Issue Type`.
+
+Environment variables:
+
+- `ISSUE_TYPE`: Default value for `--issue-type`.
 
 ## Notes
 

@@ -11,6 +11,7 @@ class AppConfig:
     project_number: int
     export_path: str
     max_items: int
+    issue_type: str
 
 
 def load_config() -> AppConfig:
@@ -20,10 +21,12 @@ def load_config() -> AppConfig:
     project_number = int(os.getenv("GITHUB_PROJECT_NUMBER", "1"))
     export_path = os.getenv("EXPORT_PATH", "./data/project_items.csv").strip()
     max_items = int(os.getenv("MAX_ITEMS", "500"))
+    issue_type = os.getenv("ISSUE_TYPE", "").strip()
     return AppConfig(
         token=token,
         owner=owner,
         project_number=project_number,
         export_path=export_path,
         max_items=max_items,
+        issue_type=issue_type,
     )

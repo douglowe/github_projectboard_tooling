@@ -36,4 +36,12 @@ def build_parser() -> argparse.ArgumentParser:
         default=cfg.max_items,
         help="Maximum items to fetch",
     )
+    parser.add_argument(
+        "--issue-type",
+        default=cfg.issue_type,
+        help=(
+            "Filter items by type (case-insensitive). Matches content type "
+            "(Issue/PullRequest/DraftIssue) or project fields 'Type'/'Issue Type'."
+        ),
+    )
     return parser

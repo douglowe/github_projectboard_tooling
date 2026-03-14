@@ -12,6 +12,7 @@ def main() -> None:
         owner=args.owner,
         project_number=args.project_number,
         max_items=args.max_items,
+        issue_type=args.issue_type,
     )
     export_items_csv(items, args.output)
     print(f"Exported {len(items)} items to {args.output}")
