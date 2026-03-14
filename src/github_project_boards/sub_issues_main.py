@@ -1,7 +1,7 @@
 import argparse
 
 from .config import load_config
-from .exporters import export_sub_issues_csv
+from .exporters import export_sub_issues_csv, export_sub_issues_mermaid
 from .github_api import fetch_sub_issues
 
 
@@ -40,6 +40,11 @@ def _build_parser() -> argparse.ArgumentParser:
         default="./data/sub_issues.csv",
         help="CSV output path",
     )
+    parser.add_argument(
+        "--mermaid-output",
+        default="",
+        help="Optional Mermaid output path for hierarchy chart",
+    )
     return parser
 
 
@@ -55,6 +60,19 @@ def main() -> None:
     )
     export_sub_issues_csv(items, args.output)
     print(f"Exported {len(items)} sub-issues to {args.output}")
+
+    if args.mermaid_output:
+        export_sub_issues_mermaid(
+            items=items,
+            root_owner=args.owner,
+            root_repo=args.repo,
+            root_issue=args.issue,
+            output_path=args.mermaid_output,
+        )
+        print(
+            "Exported Mermaid hierarchy to "
+            f"{args.mermaid_output}"
+        )
 
 
 if __name__ == "__main__":

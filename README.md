@@ -61,6 +61,12 @@ The project also includes a recursive sub-issue collector:
 gh-sub-issues --owner YOUR_OWNER --repo YOUR_REPO --issue 324 --output ./data/sub_issues.csv
 ```
 
+To also generate a Mermaid hierarchy diagram:
+
+```bash
+gh-sub-issues --owner YOUR_OWNER --repo YOUR_REPO --issue 324 --output ./data/sub_issues.csv --mermaid-output ./data/sub_issues.mmd
+```
+
 It fetches all sub-issues recursively, including sub-issues that live in different repositories or organizations.
 
 Common options:
@@ -69,6 +75,7 @@ Common options:
 - `--repo`: Repository name of the root issue.
 - `--issue`: Root issue number to traverse from.
 - `--output`: CSV output path (default `./data/sub_issues.csv`).
+- `--mermaid-output`: Optional path for Mermaid hierarchy output.
 
 Sub-issues CSV columns:
 
@@ -83,6 +90,12 @@ Sub-issues CSV columns:
 - `url`: Sub-issue URL.
 - `state`: Sub-issue state.
 - `issue_type`: GitHub Issue Type name (for example Epic, Bug, Task).
+
+Mermaid output:
+
+- Output format is Mermaid `graph TD`.
+- Nodes are labeled as `owner/repo#number: title`.
+- Edges represent parent issue -> sub-issue relationships.
 
 ## Notes
 
