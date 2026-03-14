@@ -62,6 +62,10 @@ def export_sub_issues_csv(
             writer.writerow(item)
 
 
+def _issue_url(owner: str, repo: str, number: Any) -> str:
+    return f"https://github.com/{owner}/{repo}/issues/{number}"
+
+
 def _mermaid_label(
     owner: str,
     repo: str,
@@ -70,15 +74,16 @@ def _mermaid_label(
     state: str,
     assignees: str,
 ) -> str:
-    lines = [f"{owner}/{repo}#{number}"]
+    lines = []
     if title:
-        lines.append(title)
+        lines = [f"<b>{title}</b>"]
+    lines.append(f"<i>{owner}/{repo}#{number}</i>")
     if state:
-        lines.append(f"Status: {state}")
+        lines.append(f"<b>Status</b>: {state}")
     if assignees:
-        lines.append(f"Assignee: {assignees}")
+        lines.append(f"<b>Assignee</b>: {assignees}")
     else:
-        lines.append("Assignee: unassigned")
+        lines.append("<b>Assignee</b>: unassigned")
     return "<br/>".join(lines).replace('"', "'")
 
 
@@ -92,21 +97,41 @@ def export_sub_issues_mermaid(
     rows = [dict(item) for item in items]
     node_ids: Dict[tuple[str, str, Any], str] = {}
     labels: Dict[tuple[str, str, Any], str] = {}
+    states: Dict[tuple[str, str, Any], str] = {}
+    urls: Dict[tuple[str, str, Any], str] = {}
 
     def _node_id(key: tuple[str, str, Any]) -> str:
         if key not in node_ids:
             node_ids[key] = f"n{len(node_ids)}"
         return node_ids[key]
 
+    # Derive root issue title/state/assignees from depth-1 child rows,
+    # which carry the parent (root) metadata from the GraphQL response.
+    root_title = ""
+    root_state = ""
+    root_assignees = ""
+    for _row in rows:
+        if (
+            str(_row.get("parent_owner", "")) == root_owner
+            and str(_row.get("parent_repo", "")) == root_repo
+            and _row.get("parent_number") == root_issue
+        ):
+            root_title = str(_row.get("parent_title", ""))
+            root_state = str(_row.get("parent_state", ""))
+            root_assignees = str(_row.get("parent_assignees", ""))
+            break
+
     root_key = (root_owner, root_repo, root_issue)
     labels[root_key] = _mermaid_label(
         root_owner,
         root_repo,
         root_issue,
-        "",
-        "",
-        "",
+        root_title,
+        root_state,
+        root_assignees,
     )
+    states[root_key] = root_state
+    urls[root_key] = _issue_url(root_owner, root_repo, root_issue)
 
     for row in rows:
         parent_key = (
@@ -129,6 +154,12 @@ def export_sub_issues_mermaid(
                 str(row.get("parent_state", "")),
                 str(row.get("parent_assignees", "")),
             )
+            states[parent_key] = str(row.get("parent_state", ""))
+            urls[parent_key] = _issue_url(
+                parent_key[0],
+                parent_key[1],
+                parent_key[2],
+            )
 
         child_title = str(row.get("title", ""))
         labels[child_key] = _mermaid_label(
@@ -139,6 +170,12 @@ def export_sub_issues_mermaid(
             str(row.get("state", "")),
             str(row.get("assignees", "")),
         )
+        states[child_key] = str(row.get("state", ""))
+        urls[child_key] = str(row.get("url", "")) or _issue_url(
+            child_key[0],
+            child_key[1],
+            child_key[2],
+        )
 
         _node_id(parent_key)
         _node_id(child_key)
@@ -146,9 +183,19 @@ def export_sub_issues_mermaid(
     if root_key not in node_ids:
         _node_id(root_key)
 
-    lines = ["graph LR"]
+    lines = [
+        "graph LR",
+        "    classDef closed fill:#e5e7eb,stroke:#9ca3af,color:#6b7280;",
+    ]
     for key, node_id in node_ids.items():
         lines.append(f'    {node_id}["{labels.get(key, "")}"]')
+        if states.get(key, "").strip().upper() == "CLOSED":
+            lines.append(f"    class {node_id} closed")
+        url = urls.get(key, "")
+        if url:
+            lines.append(
+                f'    click {node_id} "{url}" "Open GitHub issue" _blank'
+            )
 
     for row in rows:
         parent_key = (
