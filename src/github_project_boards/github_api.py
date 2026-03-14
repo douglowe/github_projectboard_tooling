@@ -98,6 +98,11 @@ query SubIssues(
 ) {
   repository(owner: $owner, name: $repo) {
     issue(number: $number) {
+      title
+      state
+      assignees(first: 20) {
+        nodes { login }
+      }
       subIssues(first: 100, after: $after) {
         pageInfo { hasNextPage endCursor }
         nodes {
@@ -107,6 +112,9 @@ query SubIssues(
           number
           state
           issueType { name }
+          assignees(first: 20) {
+            nodes { login }
+          }
           repository {
             name
             owner { login }
@@ -182,6 +190,15 @@ def _flatten_fields(field_nodes: List[Dict[str, Any]]) -> Dict[str, str]:
             value = node.get("name")
         result[field_name] = "" if value is None else str(value)
     return result
+
+
+def _flatten_assignees(assignee_nodes: List[Dict[str, Any]]) -> str:
+    assignees: List[str] = []
+    for node in assignee_nodes or []:
+        login = str(node.get("login") or "").strip()
+        if login:
+            assignees.append(login)
+    return ", ".join(assignees)
 
 
 def _extract_project(payload: Dict[str, Any], owner: str) -> Dict[str, Any]:
@@ -329,6 +346,11 @@ def fetch_sub_issues(
             if not issue:
                 break
 
+            parent_title = issue.get("title", "")
+            parent_state = issue.get("state", "")
+            parent_assignees = _flatten_assignees(
+              ((issue.get("assignees") or {}).get("nodes") or [])
+            )
             sub_data = issue.get("subIssues") or {}
             nodes = sub_data.get("nodes") or []
             page_info = sub_data.get("pageInfo") or {}
@@ -348,12 +370,18 @@ def fetch_sub_issues(
                         "parent_owner": parent_owner,
                         "parent_repo": parent_repo,
                         "parent_number": parent_number,
+                        "parent_title": parent_title,
+                        "parent_state": parent_state,
+                        "parent_assignees": parent_assignees,
                         "owner": child_owner,
                         "repo": child_repo,
                         "number": child_number,
                         "title": node.get("title", ""),
                         "url": node.get("url", ""),
                         "state": node.get("state", ""),
+                        "assignees": _flatten_assignees(
+                          ((node.get("assignees") or {}).get("nodes") or [])
+                        ),
                         "issue_type": (
                             (node.get("issueType") or {}).get("name")
                             or ""

@@ -43,12 +43,16 @@ def export_sub_issues_csv(
         "parent_owner",
         "parent_repo",
         "parent_number",
+        "parent_title",
+        "parent_state",
+        "parent_assignees",
         "owner",
         "repo",
         "number",
         "title",
         "url",
         "state",
+        "assignees",
         "issue_type",
     ]
     with open(output_path, "w", newline="", encoding="utf-8") as f:
@@ -58,11 +62,24 @@ def export_sub_issues_csv(
             writer.writerow(item)
 
 
-def _mermaid_label(owner: str, repo: str, number: Any, title: str) -> str:
-    base = f"{owner}/{repo}#{number}"
+def _mermaid_label(
+    owner: str,
+    repo: str,
+    number: Any,
+    title: str,
+    state: str,
+    assignees: str,
+) -> str:
+    lines = [f"{owner}/{repo}#{number}"]
     if title:
-        base = f"{base}: {title}"
-    return base.replace('"', "'")
+        lines.append(title)
+    if state:
+        lines.append(f"Status: {state}")
+    if assignees:
+        lines.append(f"Assignee: {assignees}")
+    else:
+        lines.append("Assignee: unassigned")
+    return "<br/>".join(lines).replace('"', "'")
 
 
 def export_sub_issues_mermaid(
@@ -82,7 +99,14 @@ def export_sub_issues_mermaid(
         return node_ids[key]
 
     root_key = (root_owner, root_repo, root_issue)
-    labels[root_key] = f"{root_owner}/{root_repo}#{root_issue}"
+    labels[root_key] = _mermaid_label(
+        root_owner,
+        root_repo,
+        root_issue,
+        "",
+        "",
+        "",
+    )
 
     for row in rows:
         parent_key = (
@@ -101,7 +125,9 @@ def export_sub_issues_mermaid(
                 parent_key[0],
                 parent_key[1],
                 parent_key[2],
-                "",
+                str(row.get("parent_title", "")),
+                str(row.get("parent_state", "")),
+                str(row.get("parent_assignees", "")),
             )
 
         child_title = str(row.get("title", ""))
@@ -110,6 +136,8 @@ def export_sub_issues_mermaid(
             child_key[1],
             child_key[2],
             child_title,
+            str(row.get("state", "")),
+            str(row.get("assignees", "")),
         )
 
         _node_id(parent_key)

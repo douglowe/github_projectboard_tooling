@@ -83,18 +83,22 @@ Sub-issues CSV columns:
 - `parent_owner`: Owner of the parent issue repository.
 - `parent_repo`: Repository of the parent issue.
 - `parent_number`: Parent issue number.
+- `parent_title`: Parent issue title.
+- `parent_state`: Parent issue status.
+- `parent_assignees`: Parent issue assignees.
 - `owner`: Owner of the sub-issue repository.
 - `repo`: Repository of the sub-issue.
 - `number`: Sub-issue number.
 - `title`: Sub-issue title.
 - `url`: Sub-issue URL.
 - `state`: Sub-issue state.
+- `assignees`: Comma-separated assignee logins.
 - `issue_type`: GitHub Issue Type name (for example Epic, Bug, Task).
 
 Mermaid output:
 
 - Output format is Mermaid `graph TD`.
-- Nodes are labeled as `owner/repo#number: title`.
+- Nodes are labeled with repository/issue number, title, status, and assignee.
 - Edges represent parent issue -> sub-issue relationships.
 
 ## Notes
