@@ -12,5 +12,5 @@ dependencies = [
 ]
 
 [project.scripts]
-gh-project-collect = "github_project_boards.main:main"
+gh-project-collect = "github_project_boards.csv_only_main:main"
 gh-sub-issues = "github_project_boards.sub_issues_main:main"
