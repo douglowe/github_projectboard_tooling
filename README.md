@@ -101,3 +101,11 @@ Mermaid output:
 
 - The script uses `repositoryOwner(login: ...)`, so the same owner argument works for user and organization projects.
 - Field values are flattened into a single text column in CSV.
+
+## Copyright
+
+Copyright (2026) Douglas Lowe, University of Manchester
+
+## Acknowledgements
+
+The vast majority of this code has been written using Github CoPilot.
