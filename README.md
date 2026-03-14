@@ -1,20 +1,24 @@
 # GitHub Project Boards Data Collector
 
-Small Python CLI for collecting item data from GitHub Projects (ProjectV2) using the GitHub CLI and exporting it to CSV.
+Python CLI toolkit for collecting GitHub Projects (ProjectV2) item data and recursively mapping issue hierarchies, with CSV and Mermaid exports.
+
+This is intended to complement, rather than replace, GitHub project boards: providing an ephemeral graphical summary for navigating nested sub-issues.
 
 ## Requirements
 
 - Python 3.10+
-- GitHub CLI `gh`
-- A GitHub login in `gh auth login`, or a GitHub personal access token with project read permissions
+- [GitHub CLI `gh`](https://cli.github.com/)
+- A GitHub login in `gh auth login`, or a GitHub personal access token with project read permissions.
+  - Note: I use `gh auth login` with an SSH token with the scopes: 'admin:public_key', 'gist', 'read:org', 'read:project', 'repo'
+
 
 ## Quick Start
 
 1. Create and activate a virtual environment.
-2. Install dependencies:
+2. Install the project:
 
 ```bash
-pip install -r requirements.txt
+pip install .
 ```
 
 3. Authenticate with GitHub CLI:
@@ -23,22 +27,22 @@ pip install -r requirements.txt
 gh auth login
 ```
 
-4. Copy `.env.example` to `.env` and update values.
+4. **[Optional]** Copy `.env.example` to `.env` and update values.
 
 5. Run the collector:
 
 ```bash
-python -m src.github_project_boards.main --owner YOUR_OWNER --project-number 1
+gh-project-collect --owner YOUR_OWNER --project-number 1
 ```
 
 Output CSV defaults to `./data/project_items.csv` (or `EXPORT_PATH` from `.env`).
 
 If `--token` or `GITHUB_TOKEN` is provided, the script passes it through `GH_TOKEN` to `gh` for the request.
 
-## CLI Usage
+## Project-Collect CLI
 
 ```bash
-python -m src.github_project_boards.main --help
+gh-project-collect --help
 ```
 
 Common options:
@@ -113,4 +117,4 @@ Copyright (2026) Douglas Lowe, University of Manchester
 
 ## Acknowledgements
 
-The vast majority of this code has been written using Github CoPilot.
+The vast majority of this code has been written using Github CoPilot. All mistakes / questionable design choices are my own.
