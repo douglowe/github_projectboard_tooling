@@ -101,7 +101,7 @@ Sub-issues CSV columns:
 
 Mermaid output:
 
-- Output format is Mermaid `graph TD`.
+- Output format is Mermaid `graph LR`.
 - Nodes are labeled with title, repository/issue number, status, and assignee.
 - Nodes include clickable links to the GitHub issue.
 - Edges represent parent issue -> sub-issue relationships.
