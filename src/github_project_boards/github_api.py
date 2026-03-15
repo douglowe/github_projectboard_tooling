@@ -305,6 +305,7 @@ def fetch_sub_issues(
     owner: str,
     repo: str,
     issue_number: int,
+    exclude_closed: bool = False,
 ) -> List[Dict[str, Any]]:
     """BFS-fetch all sub-issues recursively for a given issue."""
     results: List[Dict[str, Any]] = []
@@ -363,6 +364,10 @@ def fetch_sub_issues(
                     or ""
                 )
                 child_repo = child_repo_data.get("name") or ""
+                child_state = node.get("state", "")
+
+                if exclude_closed and child_state == "CLOSED":
+                    continue
 
                 results.append(
                     {

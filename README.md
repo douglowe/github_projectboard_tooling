@@ -80,6 +80,7 @@ Common options:
 - `--issue`: Root issue number to traverse from.
 - `--output`: CSV output path (default `./data/sub_issues.csv`).
 - `--mermaid-output`: Optional path for Mermaid hierarchy output.
+- `--exclude-closed`: When set, issues with state `CLOSED` are omitted from results and not recursed into.
 
 Sub-issues CSV columns:
 

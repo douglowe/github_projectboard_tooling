@@ -45,6 +45,12 @@ def _build_parser() -> argparse.ArgumentParser:
         default="",
         help="Optional Mermaid output path for hierarchy chart",
     )
+    parser.add_argument(
+        "--exclude-closed",
+        action="store_true",
+        default=False,
+        help="Exclude issues with state CLOSED from results and recursion",
+    )
     return parser
 
 
@@ -57,6 +63,7 @@ def main() -> None:
         owner=args.owner,
         repo=args.repo,
         issue_number=args.issue,
+        exclude_closed=args.exclude_closed,
     )
     export_sub_issues_csv(items, args.output)
     print(f"Exported {len(items)} sub-issues to {args.output}")
